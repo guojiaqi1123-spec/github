@@ -40,26 +40,31 @@ var (
 	embeddedParseOnce    sync.Once
 )
 
-// parseEmbeddedServices parses embeddedMetaJSON into a service name → spec map
-// without touching mergedServices. Safe to call multiple times (sync.Once).
+// parseEmbeddedServices parses the embedded meta (meta_data.json/default) and
+// the built-in meta (meta_data_builtin.json) into a service name → spec map
+// without touching mergedServices. Built-in services (e.g. hire) are included
+// here too so the schema command and other embedded-spec consumers see them.
+// Safe to call multiple times (sync.Once).
 func parseEmbeddedServices() {
 	embeddedParseOnce.Do(func() {
 		embeddedServicesMap = make(map[string]map[string]interface{})
-		if len(embeddedMetaJSON) == 0 {
-			return
-		}
-		var wrapper struct {
-			Services []map[string]interface{} `json:"services"`
-		}
-		if err := json.Unmarshal(embeddedMetaJSON, &wrapper); err != nil {
-			return
-		}
-		for _, svc := range wrapper.Services {
-			name, _ := svc["name"].(string)
-			if name == "" {
+		for _, data := range [][]byte{embeddedMetaJSON, embeddedBuiltinJSON} {
+			if len(data) == 0 {
 				continue
 			}
-			embeddedServicesMap[name] = svc
+			var wrapper struct {
+				Services []map[string]interface{} `json:"services"`
+			}
+			if err := json.Unmarshal(data, &wrapper); err != nil {
+				continue
+			}
+			for _, svc := range wrapper.Services {
+				name, _ := svc["name"].(string)
+				if name == "" {
+					continue
+				}
+				embeddedServicesMap[name] = svc
+			}
 		}
 		embeddedServiceNames = make([]string, 0, len(embeddedServicesMap))
 		for name := range embeddedServicesMap {
