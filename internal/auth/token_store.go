@@ -23,7 +23,7 @@ type StoredUAToken struct {
 	GrantedAt        int64  `json:"grantedAt"` // Unix ms
 }
 
-const refreshAheadMs = 5 * 60 * 1000 // 5 minutes
+const refreshAheadMs = 60 * 60 * 1000 // 60 minutes
 
 // accountKey generates a unique key for an account based on its AppID and UserOpenID.
 func accountKey(appId, userOpenId string) string {

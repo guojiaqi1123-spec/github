@@ -269,7 +269,11 @@ func doRefreshToken(httpClient *http.Client, opts UATCallOptions, stored *Stored
 			// Retry succeeded, fall through to parse token below.
 		} else {
 			// All other errors: clear token, require re-authorization.
-			fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh failed (code=%d), clearing token for %s\n", code, opts.UserOpenId)
+			subtype := errs.SubtypeUnknown
+			if metaOK {
+				subtype = meta.Subtype
+			}
+			fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh failed (code=%d subtype=%s), clearing token for %s; run auth login to reauthorize\n", code, subtype, opts.UserOpenId)
 			if err := RemoveStoredToken(opts.AppId, opts.UserOpenId); err != nil {
 				fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: failed to remove token: %v\n", err)
 			}
