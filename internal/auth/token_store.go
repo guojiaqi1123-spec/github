@@ -23,6 +23,7 @@ type StoredUAToken struct {
 	GrantedAt        int64  `json:"grantedAt"` // Unix ms
 }
 
+// Refresh-ahead assumes normal access token TTL is longer than this window.
 const refreshAheadMs = 60 * 60 * 1000 // 60 minutes
 
 // accountKey generates a unique key for an account based on its AppID and UserOpenID.

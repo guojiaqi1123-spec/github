@@ -268,10 +268,15 @@ func doRefreshToken(httpClient *http.Client, opts UATCallOptions, stored *Stored
 			}
 			// Retry succeeded, fall through to parse token below.
 		} else {
-			// All other errors: clear token, require re-authorization.
+			// All other errors: keep a still-valid access token unless the
+			// refresh token is known to be unusable.
 			subtype := errs.SubtypeUnknown
 			if metaOK {
 				subtype = meta.Subtype
+			}
+			if now < stored.ExpiresAt && !shouldClearTokenAfterRefreshFailure(meta, metaOK) {
+				fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh failed (code=%d subtype=%s) for %s; keeping existing access token until expiry\n", code, subtype, opts.UserOpenId)
+				return stored, nil
 			}
 			fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh failed (code=%d subtype=%s), clearing token for %s; run auth login to reauthorize\n", code, subtype, opts.UserOpenId)
 			if err := RemoveStoredToken(opts.AppId, opts.UserOpenId); err != nil {
@@ -318,4 +323,19 @@ func doRefreshToken(httpClient *http.Client, opts UATCallOptions, stored *Stored
 		return nil, err
 	}
 	return updated, nil
+}
+
+func shouldClearTokenAfterRefreshFailure(meta errclass.CodeMeta, metaOK bool) bool {
+	if !metaOK || meta.Category != errs.CategoryAuthentication {
+		return false
+	}
+	switch meta.Subtype {
+	case errs.SubtypeRefreshTokenInvalid,
+		errs.SubtypeRefreshTokenExpired,
+		errs.SubtypeRefreshTokenRevoked,
+		errs.SubtypeRefreshTokenReused:
+		return true
+	default:
+		return false
+	}
 }
