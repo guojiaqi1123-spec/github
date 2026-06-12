@@ -221,6 +221,10 @@ func doRefreshToken(httpClient *http.Client, opts UATCallOptions, stored *Stored
 
 	data, err := callEndpoint()
 	if err != nil {
+		if now < stored.ExpiresAt {
+			fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh network error for %s; keeping existing access token until expiry: %v\n", opts.UserOpenId, err)
+			return stored, nil
+		}
 		return nil, err
 	}
 
@@ -246,11 +250,15 @@ func doRefreshToken(httpClient *http.Client, opts UATCallOptions, stored *Stored
 	errStr := getStr(data, "error")
 
 	if (code != -1 && code != 0) || errStr != "" {
-		// Retryable server error: retry once, then clear token on second failure.
+		// Retryable server error: retry once, then fall back or clear token.
 		if metaOK && meta.Category == errs.CategoryAuthentication && meta.Retryable {
 			fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh transient error (code=%d) for %s, retrying once\n", code, opts.UserOpenId)
 			data, err = callEndpoint()
 			if err != nil {
+				if now < stored.ExpiresAt {
+					fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh retry network error for %s; keeping existing access token until expiry\n", opts.UserOpenId)
+					return stored, nil
+				}
 				fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh retry network error for %s, clearing token\n", opts.UserOpenId)
 				if err := RemoveStoredToken(opts.AppId, opts.UserOpenId); err != nil {
 					fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: failed to remove token: %v\n", err)
@@ -260,6 +268,10 @@ func doRefreshToken(httpClient *http.Client, opts UATCallOptions, stored *Stored
 			code = getInt(data, "code", -1)
 			errStr = getStr(data, "error")
 			if (code != -1 && code != 0) || errStr != "" {
+				if now < stored.ExpiresAt {
+					fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh failed after retry (code=%d) for %s; keeping existing access token until expiry\n", code, opts.UserOpenId)
+					return stored, nil
+				}
 				fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: refresh failed after retry (code=%d) for %s, clearing token\n", code, opts.UserOpenId)
 				if err := RemoveStoredToken(opts.AppId, opts.UserOpenId); err != nil {
 					fmt.Fprintf(errOut, "[lark-cli] [WARN] uat-client: failed to remove token: %v\n", err)
