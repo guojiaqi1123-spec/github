@@ -25,6 +25,13 @@ lark-cli docs +create --api-version v2 --parent-position my_library --content '<
 
 # 仅当用户明确要求时才使用 Markdown
 lark-cli docs +create --api-version v2 --doc-format markdown --content $'# 项目计划\n\n## 目标\n\n- 目标 1\n- 目标 2'
+
+# 创建含 HTML5 block 的文档：HTML 放本地文件，XML 只保留结构
+lark-cli docs +create --api-version v2 \
+  --content '<title>Demo</title><html5-block path="@widget.html"></html5-block>'
+
+# 从 docs +fetch 输出回灌创建新文档
+lark-cli docs +create --api-version v2 --input @fetch.json
 ```
 
 ## 返回值
@@ -39,14 +46,15 @@ lark-cli docs +create --api-version v2 --doc-format markdown --content $'# 项�
       "revision_id": 1,
       "url": "https://xxx.feishu.cn/docx/doxcnXXXXXXXXXXXXXXXXXXX",
       "new_blocks": [
-        { "block_id": "blkcnXXXX", "block_type": "whiteboard", "block_token": "boardXXXX" }
+        { "block_id": "blkcnXXXX", "block_type": "whiteboard", "block_token": "boardXXXX" },
+        { "block_id": "blkcnHTML", "block_type": "html5-block", "block_token": "blk_token" }
       ]
     }
   }
 }
 ```
 
-- **`document.new_blocks`**：本次操作新增的 block 列表（如画板）。`block_id` 可用于 `docs +update` 的 `--block-id` 做精确编辑；`block_token` 是资源块（如画板）的 token，可交给 `lark-whiteboard` 等 skill 继续操作
+- **`document.new_blocks`**：本次操作新增的 block 列表（如画板、html5-block）。`block_id` 可用于 `docs +update` 的 `--block-id` 做精确编辑；`block_token` 是资源块 token（如画板 token 或 html5-block block token）。如果后续要删除、替换刚创建的 html5-block，使用这里返回的新 `block_id`，不要复用输入 XML 中的旧 id。
 
 > \[!IMPORTANT]
 > 如果文档是**以应用身份（bot）创建**的，如 `lark-cli docs +create --as bot` 在文档创建成功后，CLI 会**尝试为当前 CLI 用户自动授予该文档的 `full_access`（可管理权限）**。
@@ -65,7 +73,9 @@ lark-cli docs +create --api-version v2 --doc-format markdown --content $'# 项�
 | 参数                  | 必填 | 说明                                          |
 | ------------------- | -- |---------------------------------------------|
 | `--api-version`     | 是  | 固定传 `v2`                                    |
-| `--content`         | 是  | 文档内容（XML 或 Markdown 格式）                     |
+| `--content`         | 与 `--input` 二选一 | 文档内容（XML 或 Markdown 格式）                     |
+| `--input`           | 否  | 隐藏高级入口：读取 fetch JSON envelope / `data` / 裸 `document`，自动抽取 `document.content` 和 `document.reference_map`；与 `--content` / `--reference-map` 互斥 |
+| `--reference-map`   | 否  | 公开高级入口：与 `--content` 搭配传结构化 `reference_map`，主要用于 `<html5-block data-ref="...">`；支持直接 JSON、`@reference-map.json` 或 `-` 从 stdin 读取 |
 | `--doc-format`      | 否  | 内容格式：`xml`（默认，始终优先使用）\| `markdown`（仅用户明确要求时） |
 | `--parent-token`    | 否  | 父文件夹或知识库节点 token（与 `--parent-position` 互斥）  |
 | `--parent-position` | 否  | 父节点位置，如 `my_library`（与 `--parent-token` 互斥） |
@@ -74,6 +84,7 @@ lark-cli docs +create --api-version v2 --doc-format markdown --content $'# 项�
 
 - 文档标题从内容中自动提取（XML `<title>` 或 Markdown `#`），不要在内容开头重复写标题
 - **创建较长的文档时只建骨架**：`--content` 仅传标题 + 各级 heading + 简短占位摘要；正文留给后续 `block_insert_after --block-id <章节标题 block_id>` 分段追加。一次性塞超长 `--content` 既容易触发参数限制，调试也更难。
+- **HTML5 block**：写入时使用 `<html5-block path="@relative.html"></html5-block>`，不要把 HTML 内联进标签。fetch 结果可直接 `--input @fetch.json` 回灌；如果 fetch 结果的 `reference_map` 使用 `path`，执行命令前必须保留对应 `doc-fetch-resources/...html` 文件。已有 `data-ref` 正文时，可以用 `--reference-map @reference-map.json` 搭配 `--content` 显式传引用映射。
 - **视觉丰富度**：必须遵循 [`lark-doc-style.md`](style/lark-doc-style.md) 中的样式指南，主动使用结构化 block 丰富文档
 
 ## 参考
