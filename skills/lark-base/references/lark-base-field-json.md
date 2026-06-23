@@ -38,7 +38,8 @@
 | `formula` | `type` `name` `expression` | 无 |
 | `lookup` | `type` `name` `from` `select` `where` | `aggregate` |
 | `auto_number` | `type` `name` | `style.rules` |
-| `attachment` / `location` / `checkbox` | `type` `name` | 无 |
+| `attachment` | `type` `name` | `style.type`（plain / signature）|
+| `location` / `checkbox` | `type` `name` | 无 |
 
 所有类型都可额外传 `description`；上表的“常见补充字段”只列类型特有配置。
 
@@ -458,9 +459,21 @@
 
 ### 3.12 attachment / location / checkbox
 
+附件字段通过 `style.type` 区分两种形态：`plain`（默认，普通附件）和 `signature`（签字字段）。不传 `style` 时按 `plain` 处理，兼容旧的 `{ "type": "attachment" }` 写法。
+
+普通附件（默认）：
+
 ```json
 { "type": "attachment", "name": "附件" }
 ```
+
+签字字段（附件的签字变体）：
+
+```json
+{ "type": "attachment", "name": "店长确认签字", "style": { "type": "signature" } }
+```
+
+签字底层复用附件，仅 `style.type` 不同：无额外 property、不支持默认值、单值且单张 PNG。命令侧本期**不能写入签名图**（只能读 / 按空非空筛选 / 清空），签名由用户在飞书客户端完成，写入限制见 [lark-base-cell-value.md](lark-base-cell-value.md)。创建后可用 `+field-get` 确认返回的 `style.type` 为 `signature`；若返回 `plain`（普通附件），说明当前环境暂未开放签字字段能力。
 
 ```json
 { "type": "location", "name": "位置" }
@@ -487,3 +500,4 @@ Object（对象字段）、Button（按钮字段）、Stage（流程字段）暂
 - `number` 的精度、货币、进度、评分配置都放在 `style` 下，不要写顶层 `precision`。
 - `datetime` 是手动日期字段；系统时间请改用 `created_at` / `updated_at`。
 - `formula` / `lookup` 没读 guide 前不要直接写。
+- `signature`（签字）：是附件的 `style.type` 变体，用 `{"type":"attachment","style":{"type":"signature"}}` 创建，不是独立顶层类型；不能通过命令写入签名图（签名由用户在飞书客户端完成），记录侧读写限制见 [lark-base-cell-value.md](lark-base-cell-value.md)。

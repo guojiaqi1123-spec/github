@@ -125,6 +125,18 @@
 - 删除附件：使用 `lark-cli base +record-remove-attachment --record-id <record_id> --field-id <field_id> --file-token <file_token> --yes`；可重复 `--file-token` 一次删除同一单元格里的多个附件。
 - 下载附件：使用 `lark-cli base +record-download-attachment --record-id <record_id> --file-token <file_token> --output <dir>`；不传 `--file-token` 时下载整行所有附件，也可重复 `--file-token` 只下载指定附件。Base 附件必须用这个命令下载，用其他下载入口可能失败。
 
+### 2.10 signature（签字：只读 / 可清空，不能写入）
+
+签字字段底层是附件的 `style:signature` 变体，单元格为一张签名图片（`image/png`），由用户在飞书客户端完成签名。**命令侧不能写入新的签名图**：在记录写入接口（`+record-upsert` / `+record-batch-create` / `+record-batch-update`）里给签字字段塞非空值会被拒绝并报错；用 `+record-upload-attachment` 上传到签字字段时，该字段会被跳过并出现在返回的 `ignored_fields` 里（不会上传）。
+
+命令侧对签字字段只支持三件事：
+
+- 读取：`+record-get` / `+record-list` / `+record-search` 正常返回签字 cell（单张签名图片，含 `file_token`；签署文本、签字人和签署时间不对外返回）。图片可用 `+record-download-attachment` 下载。
+- 筛选：仅 `isEmpty` / `isNotEmpty`。
+- 清空：`lark-cli base +record-upsert --record-id <record_id> --json '{"<签字字段名或ID>": null}'`，或 `+record-remove-attachment` 删除该单元格里的那张签名图（`file_token`）。
+
+不要尝试写入或追加签名图。
+
 ## 3. 只读字段（不要写）
 
 以下字段在写记录时应视为只读：

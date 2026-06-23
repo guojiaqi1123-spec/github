@@ -855,6 +855,7 @@ HTTPClientAction 的输出取决于 `response_type`：
 | **关联字段**（`link`） | 字段下钻 | `{fieldId}` | - | 可下钻到关联表的字段 |
 
 > 其他字段类型（如 `text`、`number`、`checkbox`、`select`、`location`、`formula`、`lookup` 等）仅支持 `fieldId` 和 `fieldName` 两个基础属性。
+> 签字字段（附件的 `style:signature` 变体）的单元格为单张签名图片，下钻属性为 `fileName` / `fileType` / `size` / `fileToken`（最多 1 个元素）；工作流动作对签字字段只能清空，不能写入签名图。
 
 下钻引用示例：
 
