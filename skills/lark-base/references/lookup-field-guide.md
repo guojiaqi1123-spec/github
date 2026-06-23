@@ -160,7 +160,7 @@ The `value` inside `{ "type": "constant", "value": ... }` varies by field type:
 | `link` | Record reference array | `[{ "id": "rec_xxx" }]`, `[{ "id": "rec_xxx" }, { "id": "rec_yyy" }]` |
 | `user` / `created_by` / `updated_by` | User reference array | `[{ "id": "ou_xxx" }]`, `[{ "id": "ou_xxx" }, { "id": "ou_yyy" }]` |
 | `checkbox` | Boolean | `true`, `false` |
-| `attachment` / `location` | Only `empty` / `non_empty` | value must be `null` or omitted |
+| `attachment`（含签字）/ `location` | Only `empty` / `non_empty` | value must be `null` or omitted |
 | `auto_number` | Not supported for constant comparison | Use dynamic field\_ref instead |
 | `formula` / `lookup` (exact type) | Follow the underlying type rules | — |
 | `formula` / `lookup` (fuzzy type) | String | `"some text"` |

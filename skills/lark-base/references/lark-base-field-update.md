@@ -51,6 +51,9 @@ PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id
 - `link` 更新限制：
   - 不能把非 `link` 字段改成 `link`，也不能把 `link` 改成非 `link`。
   - 现有 `link` 字段的 `bidirectional` 不能改。
+- `signature`（签字 = 附件 + `style.type:"signature"`）更新限制：
+  - 全量更新（PUT）签字字段时必须保留 `style:{"type":"signature"}`（顶层仍是 `type:"attachment"`），否则会退化为普通附件、丢失签字能力。
+  - 列转规则见下方「字段类型变更规则」（普通附件 / 其他类型转签字会清空单元格；签字转普通附件会保留已有图片）。
 
 **推荐更新示例**
 
@@ -111,6 +114,7 @@ PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id
 - `select(multi) -> select(single)`: 只保留第一个值，其余值会被丢弃。
 - `user(multi) -> user(single)`: 只保留第一个人员，其余值会被丢弃。
 - `group_chat(multi) -> group_chat(single)`: 只保留第一个群，其余值会被丢弃。
+- 签字 → 普通附件（`style.type` 由 `signature` 改回 `plain`）: 保留已有图片，但丢失签字能力（单值 / 单张 PNG 约束、签字交互）。签字转其他非附件类型会清空单元格。
 
 #### 无状态字段可直接转换
 
@@ -124,6 +128,7 @@ PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id
 - `any -> user`
 - `any -> group_chat`
 - `any -> attachment`
+- `any -> 签字`（即把字段改成 `attachment` + `style.type:signature`，含普通附件转签字；转为签字会清空该列原有单元格值）
 - `any -> location`
 - `link` 类型变更
 - 任意涉及动态 / 静态选项来源切换的 `select` 类型变更

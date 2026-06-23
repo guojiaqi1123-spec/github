@@ -29,6 +29,11 @@ lark-cli base +field-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --json '{"name":"负责人","type":"user","multiple":false,"description":"用于标记记录的直接负责人；协作约定可参考[团队字段约定](https://example.com/field-spec)"}'
+
+lark-cli base +field-create \
+  --base-token <base_token> \
+  --table-id <table_id> \
+  --json '{"name":"店长确认签字","type":"attachment","style":{"type":"signature"}}'
 ```
 
 ## 参数
@@ -95,6 +100,7 @@ POST /open-apis/base/v3/bases/:base_token/tables/:table_id/fields
 
 - ⚠️ 这是写入操作，执行前必须确认。
 - ⚠️ 当 `type` 是 `formula` 或 `lookup` 时，先读对应 guide，再创建。
+- ⚠️ 签字字段用 `{"type":"attachment","style":{"type":"signature"}}` 创建（附件的签字变体），不是独立顶层类型；创建后可用 `+field-get` 确认返回的 `style.type` 为 `signature`，若仍是 `plain`（普通附件），说明当前环境暂未开放签字字段能力。签字字段不能通过命令写入签名图，见 [lark-base-cell-value.md](lark-base-cell-value.md)。
 
 ## 参考
 

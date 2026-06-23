@@ -319,6 +319,7 @@ value 使用预定义关键字机制，第一个元素为字符串常量名称�
 | `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
 
 > 附件字段仅支持 `isEmpty` 和 `isNotEmpty`，不支持其他运算符。
+> 签字字段（附件的 `style:signature` 变体）同样只支持 `isEmpty` / `isNotEmpty`，不支持其他运算符。
 
 *`formula` / `lookup`*
 
